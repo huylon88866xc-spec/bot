@@ -20,8 +20,18 @@ logging.getLogger("httpcore").setLevel(logging.WARNING)
 TOKEN = os.getenv("BOT_TOKEN", "")
 db = Store()
 
+async def settle_loop():
+    while True:
+        try:
+            await asyncio.to_thread(db.settle_due)
+        except Exception:
+            logging.exception("Không thể kết toán phiên DEMO; sẽ thử lại.")
+        await asyncio.sleep(1)
+
+
 @asynccontextmanager
 async def lifespan(app):
+    settlement = asyncio.create_task(settle_loop())
     task = None
     if TOKEN and os.getenv("DISABLE_POLLING") != "1":
         task = asyncio.create_task(TelegramBot(db, TOKEN).run())
@@ -30,9 +40,10 @@ async def lifespan(app):
     try:
         yield
     finally:
+        settlement.cancel()
         if task:
             task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
+        await asyncio.gather(*([settlement,task] if task else [settlement]),return_exceptions=True)
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 ROOT = Path(__file__).resolve().parent
@@ -109,6 +120,7 @@ class Bet(BaseModel):
     choice: StrictStr
     stake: StrictInt
     request_id: StrictStr
+    round_id: StrictInt | None = None
 
 @app.post("/api/play")
 def play(bet: Bet, x_telegram_init_data: str = Header(default=""), x_max88_launch: str = Header(default="")):
@@ -118,10 +130,21 @@ def play(bet: Bet, x_telegram_init_data: str = Header(default=""), x_max88_launc
             raise ValueError()
     except ValueError:
         raise HTTPException(400, "Mã lượt chơi không hợp lệ.") from None
+    if bet.round_id is None:
+        raise HTTPException(409,"Phiên bản Mini App cũ. Hãy đóng rồi mở lại bằng /start.")
     try:
-        return {"ok": True, **db.play(a["uid"], bet.game, bet.choice, bet.stake, bet.request_id)}
+        return {"ok": True, **db.place_round_bet(a["uid"], bet.game, bet.choice, bet.stake, bet.request_id, bet.round_id)}
     except Problem as e:
         raise HTTPException(400, str(e)) from None
+
+@app.get("/api/round")
+def round_status(game: str, x_telegram_init_data: str = Header(default=""), x_max88_launch: str = Header(default="")):
+    a=get_account(x_telegram_init_data,x_max88_launch)
+    try:
+        return {"ok":True,**db.round_state(a["uid"],game)}
+    except Problem as e:
+        raise HTTPException(400,str(e)) from None
+
 
 @app.get("/api/history")
 def history(x_telegram_init_data: str = Header(default=""), x_max88_launch: str = Header(default="")):
