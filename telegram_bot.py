@@ -9,7 +9,7 @@ from pathlib import Path
 import os
 from urllib.parse import urlparse, urlunparse, parse_qsl, urlencode
 import httpx
-from store import Problem, fmt, DEMO_WALLETS, GAME_BALANCE_LIMIT, DEMO_WITHDRAW_DEPOSIT_MIN
+from store import Problem, fmt, DEMO_WALLETS, GAME_BALANCE_LIMIT, DEMO_WITHDRAW_DEPOSIT_MIN, DEMO_ACCOUNTS, DEMO_BANKS, DEMO_OWNERS, wallet_label, wallet_parts
 
 LOG = logging.getLogger("max88.bot")
 NOTICE = "DEMO • VND mô phỏng • Không nạp/rút tiền thật, không quy đổi."
@@ -159,30 +159,55 @@ class TelegramBot:
 
     async def choose_withdraw_wallet(self, uid, update=False):
         self.state.pop(uid, None)
-        self.db.check_withdraw_demo(self.db.account(uid))
         wallet = self.db.get_wallet(uid)
-        if wallet and not update:
-            await self.send(uid, f"🏦 VÍ MÔ PHỎNG ĐÃ LƯU\n{wallet}\n{NOTICE}", {"inline_keyboard":[
-                [{"text":"✅ Dùng ví này","callback_data":"demo_wallet_use"}],
-                [{"text":"✏️ Cập nhật ví DEMO","callback_data":"demo_wallet_update"}]]})
+        if wallet and wallet_parts(wallet) and not update:
+            await self.send(uid, f"🏦 TÀI KHOẢN MÔ PHỎNG ĐÃ LƯU\n{wallet_label(wallet)}\n\n{WITHDRAW_RULE}\n{NOTICE}", {"inline_keyboard":[
+                [{"text":"✅ Dùng tài khoản mẫu này","callback_data":"demo_wallet_use"}],
+                [{"text":"✏️ Cập nhật tài khoản DEMO","callback_data":"demo_wallet_update"}]]})
         else:
-            await self.send(uid,"🏦 CHỌN VÍ DEMO\nChỉ dùng ví mẫu, không nhập tài khoản ngân hàng.",{"inline_keyboard":[[{"text":w,"callback_data":"demo_wallet:"+w} for w in DEMO_WALLETS]]})
+            self.state[uid]=("wallet_setup",)
+            await self.send(uid,"🏦 LIÊN KẾT TÀI KHOẢN DEMO\n1️⃣ Chọn số tài khoản mẫu bên dưới.\nKhông nhập dữ liệu ngân hàng thật.\n"+WITHDRAW_RULE, {"inline_keyboard":[
+                [{"text":DEMO_ACCOUNTS[k],"callback_data":"demo_wallet_acct:"+k} for k in DEMO_WALLETS],
+                [{"text":"❌ Hủy","callback_data":"demo_wallet_cancel"}]]})
+
+    async def choose_demo_account(self,uid,key):
+        if self.state.get(uid)!=("wallet_setup",) or key not in DEMO_WALLETS:
+            raise Problem("Bước không còn hợp lệ. Bấm Rút tiền DEMO để bắt đầu lại.")
+        self.state[uid]=("wallet_setup",key)
+        await self.send(uid,"2️⃣ Chọn ngân hàng giả lập (không phải ngân hàng thật).",{"inline_keyboard":[
+            [{"text":DEMO_BANKS[k],"callback_data":"demo_wallet_bank:"+key+":"+k}] for k in DEMO_WALLETS
+        ]+[[{"text":"❌ Hủy","callback_data":"demo_wallet_cancel"}]]})
+
+    async def choose_demo_bank(self,uid,account_key,bank_key):
+        if self.state.get(uid)!=("wallet_setup",account_key) or account_key not in DEMO_WALLETS or bank_key not in DEMO_WALLETS:
+            raise Problem("Bước không còn hợp lệ. Bấm Rút tiền DEMO để bắt đầu lại.")
+        self.state[uid]=("wallet_setup",account_key,bank_key)
+        await self.send(uid,"3️⃣ Chọn tên chủ tài khoản mẫu. Không nhập họ tên thật.",{"inline_keyboard":[
+            [{"text":DEMO_OWNERS[k],"callback_data":"demo_wallet_owner:"+account_key+":"+bank_key+":"+k}] for k in DEMO_WALLETS
+        ]+[[{"text":"❌ Hủy","callback_data":"demo_wallet_cancel"}]]})
+
+    async def choose_demo_owner(self,uid,account_key,bank_key,owner_key):
+        if self.state.get(uid)!=("wallet_setup",account_key,bank_key):
+            raise Problem("Bước không còn hợp lệ. Bấm Rút tiền DEMO để bắt đầu lại.")
+        wallet="|".join((account_key,bank_key,owner_key))
+        self.db.set_wallet(uid,wallet)
+        await self.send(uid,"✅ ĐÃ LƯU TÀI KHOẢN MÔ PHỎNG\n🏦 "+wallet_label(wallet)+"\n"+NOTICE)
+        await self.ask_withdraw_amount(uid)
 
     async def ask_withdraw_amount(self,uid):
-        self.db.check_withdraw_demo(self.db.account(uid))
         self.state[uid]="withdraw"
-        await self.send(uid,"💸 Nhập số VND muốn rút DEMO (tối thiểu 100.000).\n"+NOTICE)
+        await self.send(uid,"💸 Nhập số VND muốn rút DEMO (tối thiểu 100.000).\n"+WITHDRAW_RULE+"\n"+NOTICE)
 
     async def show_withdraw_confirmation(self,uid,amount):
         wallet=self.db.get_wallet(uid)
         rid=self.db.create_draft(uid,"withdraw",amount,wallet)
-        await self.send(uid,f"🔐 XÁC NHẬN RÚT DEMO #{rid}\n💎 Số điểm: {fmt(amount)} VND mô phỏng\nPhí: 0 VND DEMO\n🏦 Ví mẫu: {wallet}\n\nBấm xác nhận để giữ điểm và gửi yêu cầu Admin.\n{NOTICE}",{"inline_keyboard":[
+        await self.send(uid,f"🔐 XÁC NHẬN RÚT DEMO #{rid}\n💎 Số điểm: {fmt(amount)} VND mô phỏng · Phí: 0 VND DEMO\n🏦 Tài khoản mẫu: {wallet_label(wallet)}\n\n{WITHDRAW_RULE}\nBấm xác nhận để kiểm tra điều kiện và gửi yêu cầu mô phỏng cho Admin.\n{NOTICE}",{"inline_keyboard":[
             [{"text":"✅ XÁC NHẬN DEMO","callback_data":f"demo_withdraw_confirm:{rid}"}],
             [{"text":"❌ HỦY","callback_data":f"demo_withdraw_cancel:{rid}"}]]})
 
     async def notify_request(self, uid, rid, kind, amount, destination=""):
         name="nạp" if kind=="deposit" else "rút"
-        extra=f"\nVí mẫu: {destination}" if destination else ""
+        extra=f"\nTài khoản mẫu: {wallet_label(destination)}" if destination else ""
         if kind=="withdraw":
             extra+="\nĐiểm đã được giữ; sẽ hoàn lại nếu từ chối."
         await self.send(uid, f"✅ Yêu cầu {name} DEMO đã gửi\n🆔 Mã GD: #{rid}\n💎 {fmt(amount)} VND mô phỏng{extra}\nTrạng thái: Chờ duyệt\n{NOTICE}")
@@ -312,10 +337,21 @@ class TelegramBot:
                         if not self.db.get_wallet(uid):
                             raise Problem("Chưa có ví DEMO.")
                         await self.ask_withdraw_amount(uid)
+                    elif data=="demo_wallet_cancel":
+                        if isinstance(self.state.get(uid),tuple) and self.state[uid][0]=="wallet_setup":
+                            self.state.pop(uid,None)
+                            await self.send(uid,"Đã hủy liên kết tài khoản mẫu.")
+                    elif data.startswith("demo_wallet_acct:"):
+                        await self.choose_demo_account(uid,data.split(":")[1])
+                    elif data.startswith("demo_wallet_bank:"):
+                        _,acct,bank=data.split(":")
+                        await self.choose_demo_bank(uid,acct,bank)
+                    elif data.startswith("demo_wallet_owner:"):
+                        _,acct,bank,owner=data.split(":")
+                        await self.choose_demo_owner(uid,acct,bank,owner)
                     elif data.startswith("demo_wallet:"):
-                        self.db.set_wallet(uid,data.split(":")[1])
-                        await self.send(uid,"✅ Đã lưu ví mô phỏng: "+self.db.get_wallet(uid))
-                        await self.ask_withdraw_amount(uid)
+                        # Old inline keyboards must be restarted; no account data collected.
+                        await self.choose_withdraw_wallet(uid,update=True)
                     elif data.startswith("demo_withdraw_confirm:"):
                         rid=int(data.split(":")[1])
                         draft=self.db.confirm_request(uid,rid,"withdraw")
@@ -326,7 +362,7 @@ class TelegramBot:
                         self.state.pop(uid,None)
                         await self.send(uid,"Đã hủy yêu cầu rút DEMO.")
             except (ValueError, Problem) as e:
-                await self.send(uid, str(e) if isinstance(e, Problem) else "Mã yêu cầu không hợp lệ.")
+                await self.send(uid, "⚠️ "+str(e) if isinstance(e, Problem) else "Mã yêu cầu không hợp lệ.")
             return
         msg = update.get("message")
         if not msg or msg.get("chat", {}).get("type") != "private" or not msg.get("from") or not msg.get("text"):
@@ -450,6 +486,8 @@ class TelegramBot:
             elif admin and not text.startswith("/") and isinstance(self.state.get(uid),tuple) and self.state[uid][0]=="reject":
                 await self.review(uid,self.state[uid][1],False,text)
                 self.state.pop(uid,None)
+            elif not text.startswith("/") and isinstance(self.state.get(uid),tuple) and self.state[uid][0]=="wallet_setup":
+                await self.send(uid,"Chỉ chọn thông tin mẫu trên nút DEMO. Không gửi thông tin cá nhân hoặc ngân hàng thật.")
             elif not text.startswith("/") and self.state.get(uid) in ("deposit", "withdraw"):
                 kind = self.state[uid]
                 amount = int(text.replace(".", "").replace(",", ""))

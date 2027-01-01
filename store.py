@@ -11,6 +11,30 @@ LOCK_MS = 5_000
 GAME_BALANCE_LIMIT = 500_000
 DEMO_WITHDRAW_DEPOSIT_MIN = 20_000
 DEMO_WALLETS = ('DEMO-A', 'DEMO-B', 'DEMO-C')
+# Only fixed synthetic choices. No actual banking information is accepted.
+DEMO_ACCOUNTS = {key: f"DEMO-ACCT-{index:02d}" for index,key in enumerate(DEMO_WALLETS,1)}
+DEMO_BANKS = {key: f"Ngân hàng giả lập {key}" for key in DEMO_WALLETS}
+DEMO_OWNERS = {key: f"Chủ ví mẫu {key}" for key in DEMO_WALLETS}
+
+
+def wallet_parts(wallet):
+    if not isinstance(wallet,str):
+        return None
+    parts=wallet.split("|")
+    if len(parts)==1 and parts[0] in DEMO_WALLETS:
+        parts=parts*3  # backward compatibility for old saved demo wallets
+    if len(parts)!=3 or any(part not in DEMO_WALLETS for part in parts):
+        return None
+    return tuple(parts)
+
+
+def wallet_label(wallet):
+    parts=wallet_parts(wallet)
+    if not parts:
+        return "Chưa có ví mô phỏng"
+    acct,bank,owner=parts
+    return f"{DEMO_BANKS[bank]} · {DEMO_ACCOUNTS[acct]} · {DEMO_OWNERS[owner]}"
+
 GAMES = {
     "taixiu": ("Tài", "Xỉu"),
     "xocdia": ("Chẵn", "Lẻ"),
@@ -153,7 +177,7 @@ class Store:
     def check_withdraw_demo(account):
         if not account["withdraw_eligible"]:
             remaining=account["withdraw_deposit_min"]-account["demo_deposit_total"]
-            raise Problem(f"Chưa đủ điều kiện thử rút DEMO. Cần thêm {fmt(remaining)} VND điểm nạp mô phỏng được duyệt (tổng tối thiểu {fmt(account['withdraw_deposit_min'])}). Tạo yêu cầu nạp DEMO miễn phí; tuyệt đối không chuyển tiền thật.")
+            raise Problem(f"Chưa đủ điều kiện thử rút DEMO. Cần thêm {fmt(remaining)} VND nạp mô phỏng được duyệt (tổng tối thiểu {fmt(account['withdraw_deposit_min'])}). Tạo yêu cầu nạp DEMO miễn phí; tuyệt đối không chuyển tiền thật.")
 
     def account(self, uid):
         with self.tx() as c:
@@ -298,8 +322,8 @@ class Store:
             return row["wallet"] if row else None
 
     def set_wallet(self,uid,wallet):
-        if wallet not in DEMO_WALLETS:
-            raise Problem("Chỉ được chọn ví DEMO có sẵn.")
+        if wallet_parts(wallet) is None:
+            raise Problem("Chỉ được chọn thông tin ví DEMO có sẵn.")
         with self.tx() as c:
             self._account(c,uid)
             c.execute("INSERT INTO demo_wallets VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET wallet=excluded.wallet",(uid,wallet))
@@ -319,8 +343,9 @@ class Store:
             self._settle_due(c,uid)
             a=self._account(c,uid)
             if kind=="withdraw":
-                self.check_withdraw_demo(a)
-                if destination not in DEMO_WALLETS:
+                # Draft previews are allowed before eligibility; no points are held.
+                # The eligibility check remains atomic in confirm_request.
+                if wallet_parts(destination) is None:
                     raise Problem("Chọn ví DEMO trước.")
                 if a["balance"]<amount:
                     raise Problem(f"Số dư không đủ. Số dư hiện tại: {fmt(a['balance'])} VND mô phỏng.")
