@@ -166,25 +166,47 @@ class TelegramBot:
                 [{"text":"✏️ Cập nhật tài khoản DEMO","callback_data":"demo_wallet_update"}]]})
         else:
             self.state[uid]=("wallet_setup",)
-            await self.send(uid,"🏦 LIÊN KẾT TÀI KHOẢN DEMO\n1️⃣ Chọn số tài khoản mẫu bên dưới.\nKhông nhập dữ liệu ngân hàng thật.\n"+WITHDRAW_RULE, {"inline_keyboard":[
-                [{"text":DEMO_ACCOUNTS[k],"callback_data":"demo_wallet_acct:"+k} for k in DEMO_WALLETS],
-                [{"text":"❌ Hủy","callback_data":"demo_wallet_cancel"}]]})
+            await self.send(uid,"🏦 LIÊN KẾT NGÂN HÀNG DEMO\n1️⃣ Nhập số tài khoản mẫu:\nGõ DEMO-ACCT-01, DEMO-ACCT-02 hoặc DEMO-ACCT-03.\nKhông nhập số tài khoản thật.\n"+WITHDRAW_RULE)
+
+    @staticmethod
+    def parse_demo_value(text,options):
+        value=text.strip().casefold()
+        for key,label in options.items():
+            if value==key.casefold() or value==label.casefold():
+                return key
+        return None
 
     async def choose_demo_account(self,uid,key):
         if self.state.get(uid)!=("wallet_setup",) or key not in DEMO_WALLETS:
             raise Problem("Bước không còn hợp lệ. Bấm Rút tiền DEMO để bắt đầu lại.")
         self.state[uid]=("wallet_setup",key)
-        await self.send(uid,"2️⃣ Chọn ngân hàng giả lập (không phải ngân hàng thật).",{"inline_keyboard":[
-            [{"text":DEMO_BANKS[k],"callback_data":"demo_wallet_bank:"+key+":"+k}] for k in DEMO_WALLETS
-        ]+[[{"text":"❌ Hủy","callback_data":"demo_wallet_cancel"}]]})
+        await self.send(uid,"2️⃣ Nhập tên ngân hàng mô phỏng:\nGõ DEMO-A, DEMO-B hoặc DEMO-C. Không nhập ngân hàng thật.")
 
     async def choose_demo_bank(self,uid,account_key,bank_key):
         if self.state.get(uid)!=("wallet_setup",account_key) or account_key not in DEMO_WALLETS or bank_key not in DEMO_WALLETS:
             raise Problem("Bước không còn hợp lệ. Bấm Rút tiền DEMO để bắt đầu lại.")
         self.state[uid]=("wallet_setup",account_key,bank_key)
-        await self.send(uid,"3️⃣ Chọn tên chủ tài khoản mẫu. Không nhập họ tên thật.",{"inline_keyboard":[
-            [{"text":DEMO_OWNERS[k],"callback_data":"demo_wallet_owner:"+account_key+":"+bank_key+":"+k}] for k in DEMO_WALLETS
-        ]+[[{"text":"❌ Hủy","callback_data":"demo_wallet_cancel"}]]})
+        await self.send(uid,"3️⃣ Nhập họ và tên chủ tài khoản mẫu:\nGõ Chủ ví mẫu DEMO-A, Chủ ví mẫu DEMO-B hoặc Chủ ví mẫu DEMO-C. Không nhập tên thật.")
+
+    async def handle_wallet_text(self,uid,text):
+        step=self.state.get(uid)
+        if len(step)==1:
+            key=self.parse_demo_value(text,DEMO_ACCOUNTS)
+            if key is None:
+                raise Problem("Mã tài khoản mẫu không hợp lệ. Nhập DEMO-ACCT-01, DEMO-ACCT-02 hoặc DEMO-ACCT-03.")
+            await self.choose_demo_account(uid,key)
+        elif len(step)==2:
+            key=self.parse_demo_value(text,DEMO_BANKS)
+            if key is None:
+                raise Problem("Nhập tên ngân hàng mô phỏng DEMO-A, DEMO-B hoặc DEMO-C.")
+            await self.choose_demo_bank(uid,step[1],key)
+        elif len(step)==3:
+            key=self.parse_demo_value(text,DEMO_OWNERS)
+            if key is None:
+                raise Problem("Nhập tên chủ ví mẫu DEMO-A, DEMO-B hoặc DEMO-C, không dùng tên thật.")
+            await self.choose_demo_owner(uid,step[1],step[2],key)
+        else:
+            raise Problem("Bước không còn hợp lệ. Bấm Rút tiền DEMO để bắt đầu lại.")
 
     async def choose_demo_owner(self,uid,account_key,bank_key,owner_key):
         if self.state.get(uid)!=("wallet_setup",account_key,bank_key):
@@ -341,16 +363,8 @@ class TelegramBot:
                         if isinstance(self.state.get(uid),tuple) and self.state[uid][0]=="wallet_setup":
                             self.state.pop(uid,None)
                             await self.send(uid,"Đã hủy liên kết tài khoản mẫu.")
-                    elif data.startswith("demo_wallet_acct:"):
-                        await self.choose_demo_account(uid,data.split(":")[1])
-                    elif data.startswith("demo_wallet_bank:"):
-                        _,acct,bank=data.split(":")
-                        await self.choose_demo_bank(uid,acct,bank)
-                    elif data.startswith("demo_wallet_owner:"):
-                        _,acct,bank,owner=data.split(":")
-                        await self.choose_demo_owner(uid,acct,bank,owner)
-                    elif data.startswith("demo_wallet:"):
-                        # Old inline keyboards must be restarted; no account data collected.
+                    elif data.startswith(("demo_wallet_acct:","demo_wallet_bank:","demo_wallet_owner:","demo_wallet:")):
+                        # Old inline buttons lead into the typed demo-only flow.
                         await self.choose_withdraw_wallet(uid,update=True)
                     elif data.startswith("demo_withdraw_confirm:"):
                         rid=int(data.split(":")[1])
@@ -487,7 +501,7 @@ class TelegramBot:
                 await self.review(uid,self.state[uid][1],False,text)
                 self.state.pop(uid,None)
             elif not text.startswith("/") and isinstance(self.state.get(uid),tuple) and self.state[uid][0]=="wallet_setup":
-                await self.send(uid,"Chỉ chọn thông tin mẫu trên nút DEMO. Không gửi thông tin cá nhân hoặc ngân hàng thật.")
+                await self.handle_wallet_text(uid,text)
             elif not text.startswith("/") and self.state.get(uid) in ("deposit", "withdraw"):
                 kind = self.state[uid]
                 amount = int(text.replace(".", "").replace(",", ""))
