@@ -15,8 +15,8 @@ LOG = logging.getLogger("max88.bot")
 NOTICE = "MAX88• VND  •  Nạp/rút tiền tự động, giao dịch 24/7."
 SUPPORT = "@hotromax88"
 WELCOME = "🌸 MAX88 — VÀNG TẾ 🧧"
-GAME_RULE = f"🔒 Game  khóa khi số dư trên {fmt(GAME_BALANCE_LIMIT)} VND mô phỏng, trừ khi Admin cấp quyền."
-WITHDRAW_RULE = f"💡 Thử rút điểm DEMO cần tổng nạp mô phỏng được duyệt {fmt(DEMO_WITHDRAW_DEPOSIT_MIN)} VND trở lên. Yêu cầu điểm DEMO miễn phí, không chuyển tiền thật."
+GAME_RULE = f"🔒 Game  khóa khi số dư trên {fmt(GAME_BALANCE_LIMIT)} VND."
+WITHDRAW_RULE = f"💡 RÚT TIỀN CẦN TỔNG NẠP TỐI THIỂU 20K{fmt(DEMO_WITHDRAW_DEPOSIT_MIN)} VND trở lên. Yêu cầu điểm DEMO miễn phí, không chuyển tiền thật."
 UNLOCK_BUTTON = "🔓 Mở khóa game "
 RESET_LOCK_BUTTON = "🔒 Bỏ quyền mở khóa"
 
@@ -134,9 +134,9 @@ class TelegramBot:
                 data={"chat_id":str(chat),"caption":caption,"reply_markup":json.dumps(keyboard,ensure_ascii=False)},
                 files={"photo":(name,image,"image/png")},timeout=45)
             if not result.is_success or not result.json().get("ok"):
-                raise TelegramError("Không gửi được ảnh DEMO.")
+                raise TelegramError("Không gửi được ảnh.")
         except (httpx.HTTPError, ValueError):
-            raise TelegramError("Không gửi được ảnh DEMO.") from None
+            raise TelegramError("Không gửi được ảnh.") from None
 
     async def choose_deposit(self, uid):
         self.state.pop(uid, None)
@@ -151,7 +151,7 @@ class TelegramBot:
         kb = {"inline_keyboard":[[{"text":"✅ Xác nhận đã thanh toán","callback_data":f"demo_confirm:{rid}"}],
                                  [{"text":"⬅ Chọn mệnh giá","callback_data":f"demo_back:{rid}"}],
                                  [{"text":"❌ Hủy phiếu","callback_data":f"demo_cancel:{rid}"}]]}
-        caption = f"🧾 THÔNG TIN QR NẠP #{rid}\n💎 : {fmt(amount)} VND\n, NỘI DUNG CK NAP85898.\nSAU KHI NẠP BẤM ĐÃ XÁC NHẬN THANH TOÁN."
+        caption = f"🧾 THÔNG TIN QR NẠP #{rid}\n💎 : {fmt(amount)} VND\n NỘI DUNG CK NAP85898.\nSAU KHI NẠP BẤM ĐÃ XÁC NHẬN THANH TOÁN."
         try:
             await self.send_photo(uid, "max88_demo_qr.png", demo_qr_png(rid,amount),caption,kb)
         except TelegramError:
@@ -166,7 +166,7 @@ class TelegramBot:
                 [{"text":"✏️ Cập nhật tài khoản ","callback_data":"demo_wallet_update"}]]})
         else:
             self.state[uid]=("wallet_setup",)
-            await self.send(uid,"🏦 LIÊN KẾT NGÂN HÀNG \n1️⃣ Nhập số tài khoản mẫu:\nGõ DEMO-ACCT-01, DEMO-ACCT-02 hoặc DEMO-ACCT-03.\nNHẬP SỐ TÀI KHOẢN RÚT TIỀN.\n"+WITHDRAW_RULE)
+            await self.send(uid,"🏦 LIÊN KẾT NGÂN HÀNG \n1️⃣ Nhập số tài khoản :\n GÕ Ở DƯỚI.\nNHẬP SỐ TÀI KHOẢN RÚT TIỀN.\n"+WITHDRAW_RULE)
 
     @staticmethod
     def parse_demo_value(text,options):
@@ -180,20 +180,20 @@ class TelegramBot:
         if self.state.get(uid)!=("wallet_setup",) or key not in DEMO_WALLETS:
             raise Problem("Bước không còn hợp lệ. Bấm Rút tiền  để bắt đầu lại.")
         self.state[uid]=("wallet_setup",key)
-        await self.send(uid,"2️⃣ Nhập tên ngân hàng :\nGõ DEMO-A, DEMO-B hoặc DEMO-C. NHẬP TÀI KHOẢN NGÂN HÀNG RÚT TIỀN.")
+        await self.send(uid,"2️⃣ Nhập tên ngân hàng :\n Gõ Ở DƯỚI. NHẬP TÀI KHOẢN NGÂN HÀNG RÚT TIỀN.")
 
     async def choose_demo_bank(self,uid,account_key,bank_key):
         if self.state.get(uid)!=("wallet_setup",account_key) or account_key not in DEMO_WALLETS or bank_key not in DEMO_WALLETS:
-            raise Problem("Bước không còn hợp lệ. Bấm Rút tiền DEMO để bắt đầu lại.")
+            raise Problem("Bước không còn hợp lệ. Bấm Rút tiền để bắt đầu lại.")
         self.state[uid]=("wallet_setup",account_key,bank_key)
-        await self.send(uid,"3️⃣ Nhập họ và tên chủ tài khoản :\nGõ Chủ ví mẫu DEMO-A, Chủ ví mẫu DEMO-B hoặc Chủ ví mẫu DEMO-C. NHẬP TÀI KHOẢN RÚT TIỀN.")
+        await self.send(uid,"3️⃣ Nhập họ và tên chủ tài khoản :\nGõ Ở DƯỚI, Chủ ví mẫu DEMO-B hoặc Chủ ví mẫu DEMO-C. NHẬP TÀI KHOẢN RÚT TIỀN.")
 
     async def handle_wallet_text(self,uid,text):
         step=self.state.get(uid)
         if len(step)==1:
             key=self.parse_demo_value(text,DEMO_ACCOUNTS)
             if key is None:
-                raise Problem("Mã tài khoản mẫu không hợp lệ. Nhập DEMO-ACCT-01, DEMO-ACCT-02 hoặc DEMO-ACCT-03.")
+                raise Problem("Mã tài khoản mẫu không hợp lệ. Nhập -ACCT-01, DEMO-ACCT-02 hoặc DEMO-ACCT-03.")
             await self.choose_demo_account(uid,key)
         elif len(step)==2:
             key=self.parse_demo_value(text,DEMO_BANKS)
