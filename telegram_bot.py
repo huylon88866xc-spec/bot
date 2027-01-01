@@ -12,16 +12,16 @@ import httpx
 from store import Problem, fmt, DEMO_WALLETS, GAME_BALANCE_LIMIT, DEMO_WITHDRAW_DEPOSIT_MIN, DEMO_ACCOUNTS, DEMO_BANKS, DEMO_OWNERS, wallet_label, wallet_parts
 
 LOG = logging.getLogger("max88.bot")
-NOTICE = "DEMO • VND mô phỏng • Không nạp/rút tiền thật, không quy đổi."
+NOTICE = "MAX88• VND  •  Nạp/rút tiền tự động, giao dịch 24/7."
 SUPPORT = "@hotromax88"
 WELCOME = "🌸 MAX88 — VÀNG TẾ 🧧"
-GAME_RULE = f"🔒 Game DEMO khóa khi số dư trên {fmt(GAME_BALANCE_LIMIT)} VND mô phỏng, trừ khi Admin cấp quyền."
+GAME_RULE = f"🔒 Game  khóa khi số dư trên {fmt(GAME_BALANCE_LIMIT)} VND mô phỏng, trừ khi Admin cấp quyền."
 WITHDRAW_RULE = f"💡 Thử rút điểm DEMO cần tổng nạp mô phỏng được duyệt {fmt(DEMO_WITHDRAW_DEPOSIT_MIN)} VND trở lên. Yêu cầu điểm DEMO miễn phí, không chuyển tiền thật."
-UNLOCK_BUTTON = "🔓 Mở khóa game DEMO"
+UNLOCK_BUTTON = "🔓 Mở khóa game "
 RESET_LOCK_BUTTON = "🔒 Bỏ quyền mở khóa"
 
-DEPOSIT_BUTTON = "💰 Nạp tiền DEMO"
-WITHDRAW_BUTTON = "💸 Rút tiền DEMO"
+DEPOSIT_BUTTON = "💰 Nạp tiền "
+WITHDRAW_BUTTON = "💸 Rút tiền "
 CHANNEL_BUTTON = "📣 KÊNH THÔNG BÁO"
 
 
@@ -44,16 +44,16 @@ def demo_qr_png(rid, amount):
     title = ImageFont.load_default(size=27)
     subtitle = ImageFont.load_default(size=21)
     draw.rectangle((0, 0, width, 86), fill="#8f140c")
-    draw.text((width//2, 28), "MAX88 DEMO", font=title, fill="#ffdc73", anchor="mm")
-    draw.text((width//2, 62), "KHONG CHUYEN TIEN", font=subtitle, fill="white", anchor="mm")
+    draw.text((width//2, 28), "MAX88 ", font=title, fill="#ffdc73", anchor="mm")
+    draw.text((width//2, 62), "CHUYEN TIEN", font=subtitle, fill="white", anchor="mm")
     x0, y0 = (width-qr_size)//2, 91
     for y, row in enumerate(modules):
         for x, bit in enumerate(row):
             if bit:
                 px, py = x0+(x+quiet)*unit, y0+(y+quiet)*unit
                 draw.rectangle((px,py,px+unit-1,py+unit-1), fill="black")
-    draw.text((width//2, qr_size+111), f"{fmt(amount)} VND DEMO | #{rid}", font=subtitle, fill="#681006", anchor="mm")
-    draw.text((width//2, qr_size+143), "MO PHONG - NO PAYMENT", font=subtitle, fill="#681006", anchor="mm")
+    draw.text((width//2, qr_size+111), f"{fmt(amount)} VND  | #{rid}", font=subtitle, fill="#681006", anchor="mm")
+    draw.text((width//2, qr_size+143), "GIAO DỊCH-  PAYMENT", font=subtitle, fill="#681006", anchor="mm")
     output = io.BytesIO()
     img.save(output, format="PNG")
     return output.getvalue()
@@ -123,7 +123,7 @@ class TelegramBot:
             play["web_app"] = {"url": urlunparse(parsed._replace(query=urlencode(query), fragment=""))}
         rows = [[play, DEPOSIT_BUTTON], [WITHDRAW_BUTTON, "👤 Tài khoản"], ["🎁 Nhập code", "💬 Hỗ trợ"], [CHANNEL_BUTTON], ["📜 Lịch sử", "🏠 Menu"]]
         if uid == self.admin:
-            rows += [["👥 /users", "📥 Duyệt nạp DEMO"], ["📤 Duyệt rút DEMO", "➕ Cộng điểm"], ["➖ Trừ điểm", "📢 Thông báo"], [UNLOCK_BUTTON, RESET_LOCK_BUTTON], ["👑 Bảng ADMIN"]]
+            rows += [["👥 /users", "📥 Duyệt nạp "], ["📤 Duyệt rút ", "➕ Cộng điểm"], ["➖ Trừ điểm", "📢 Thông báo"], [UNLOCK_BUTTON, RESET_LOCK_BUTTON], ["👑 Bảng ADMIN"]]
         return {"keyboard": [[x if isinstance(x, dict) else {"text": x} for x in row] for row in rows],
                 "resize_keyboard": True, "is_persistent": True}
 
@@ -144,14 +144,14 @@ class TelegramBot:
         buttons = [{"text":fmt(a)+" VND", "callback_data":f"demo_deposit:{a}"} for a in amounts]
         kb = {"inline_keyboard":[buttons[i:i+2] for i in range(0,len(buttons),2)] +
               [[{"text":"✏️ Nhập số tiền khác","callback_data":"demo_deposit_custom"}]]}
-        await self.send(uid, "💰 NẠP TIỀN DEMO\nChọn số VND mô phỏng để nhận phiếu QR thử nghiệm miễn phí.\n" + NOTICE, kb)
+        await self.send(uid, "💰 NẠP TIỀN \nChọn số Tiền để nhận Qr Nạp.\n" + NOTICE, kb)
 
     async def show_deposit_qr(self, uid, amount):
         rid = self.db.create_deposit_draft(uid, amount)
-        kb = {"inline_keyboard":[[{"text":"✅ Xác nhận đã mô phỏng","callback_data":f"demo_confirm:{rid}"}],
+        kb = {"inline_keyboard":[[{"text":"✅ Xác nhận đã thanh toán","callback_data":f"demo_confirm:{rid}"}],
                                  [{"text":"⬅ Chọn mệnh giá","callback_data":f"demo_back:{rid}"}],
                                  [{"text":"❌ Hủy phiếu","callback_data":f"demo_cancel:{rid}"}]]}
-        caption = f"🧾 PHIẾU QR NẠP DEMO #{rid}\n💎 Số điểm mô phỏng: {fmt(amount)} VND\nQR chỉ chứa thông tin phiếu thử nghiệm. Không phải VietQR, không chuyển khoản.\nBấm xác nhận mô phỏng để gửi Admin duyệt."
+        caption = f"🧾 THÔNG TIN QR NẠP #{rid}\n💎 : {fmt(amount)} VND\n, NỘI DUNG CK NAP85898.\nSAU KHI NẠP BẤM ĐÃ XÁC NHẬN THANH TOÁN."
         try:
             await self.send_photo(uid, "max88_demo_qr.png", demo_qr_png(rid,amount),caption,kb)
         except TelegramError:
@@ -163,10 +163,10 @@ class TelegramBot:
         if wallet and wallet_parts(wallet) and not update:
             await self.send(uid, f"🏦 TÀI KHOẢN MÔ PHỎNG ĐÃ LƯU\n{wallet_label(wallet)}\n\n{WITHDRAW_RULE}\n{NOTICE}", {"inline_keyboard":[
                 [{"text":"✅ Dùng tài khoản mẫu này","callback_data":"demo_wallet_use"}],
-                [{"text":"✏️ Cập nhật tài khoản DEMO","callback_data":"demo_wallet_update"}]]})
+                [{"text":"✏️ Cập nhật tài khoản ","callback_data":"demo_wallet_update"}]]})
         else:
             self.state[uid]=("wallet_setup",)
-            await self.send(uid,"🏦 LIÊN KẾT NGÂN HÀNG DEMO\n1️⃣ Nhập số tài khoản mẫu:\nGõ DEMO-ACCT-01, DEMO-ACCT-02 hoặc DEMO-ACCT-03.\nKhông nhập số tài khoản thật.\n"+WITHDRAW_RULE)
+            await self.send(uid,"🏦 LIÊN KẾT NGÂN HÀNG \n1️⃣ Nhập số tài khoản mẫu:\nGõ DEMO-ACCT-01, DEMO-ACCT-02 hoặc DEMO-ACCT-03.\nNHẬP SỐ TÀI KHOẢN RÚT TIỀN.\n"+WITHDRAW_RULE)
 
     @staticmethod
     def parse_demo_value(text,options):
@@ -178,15 +178,15 @@ class TelegramBot:
 
     async def choose_demo_account(self,uid,key):
         if self.state.get(uid)!=("wallet_setup",) or key not in DEMO_WALLETS:
-            raise Problem("Bước không còn hợp lệ. Bấm Rút tiền DEMO để bắt đầu lại.")
+            raise Problem("Bước không còn hợp lệ. Bấm Rút tiền  để bắt đầu lại.")
         self.state[uid]=("wallet_setup",key)
-        await self.send(uid,"2️⃣ Nhập tên ngân hàng mô phỏng:\nGõ DEMO-A, DEMO-B hoặc DEMO-C. Không nhập ngân hàng thật.")
+        await self.send(uid,"2️⃣ Nhập tên ngân hàng :\nGõ DEMO-A, DEMO-B hoặc DEMO-C. NHẬP TÀI KHOẢN NGÂN HÀNG RÚT TIỀN.")
 
     async def choose_demo_bank(self,uid,account_key,bank_key):
         if self.state.get(uid)!=("wallet_setup",account_key) or account_key not in DEMO_WALLETS or bank_key not in DEMO_WALLETS:
             raise Problem("Bước không còn hợp lệ. Bấm Rút tiền DEMO để bắt đầu lại.")
         self.state[uid]=("wallet_setup",account_key,bank_key)
-        await self.send(uid,"3️⃣ Nhập họ và tên chủ tài khoản mẫu:\nGõ Chủ ví mẫu DEMO-A, Chủ ví mẫu DEMO-B hoặc Chủ ví mẫu DEMO-C. Không nhập tên thật.")
+        await self.send(uid,"3️⃣ Nhập họ và tên chủ tài khoản :\nGõ Chủ ví mẫu DEMO-A, Chủ ví mẫu DEMO-B hoặc Chủ ví mẫu DEMO-C. NHẬP TÀI KHOẢN RÚT TIỀN.")
 
     async def handle_wallet_text(self,uid,text):
         step=self.state.get(uid)
@@ -210,21 +210,21 @@ class TelegramBot:
 
     async def choose_demo_owner(self,uid,account_key,bank_key,owner_key):
         if self.state.get(uid)!=("wallet_setup",account_key,bank_key):
-            raise Problem("Bước không còn hợp lệ. Bấm Rút tiền DEMO để bắt đầu lại.")
+            raise Problem("Bước không còn hợp lệ. Bấm Rút tiền  để bắt đầu lại.")
         wallet="|".join((account_key,bank_key,owner_key))
         self.db.set_wallet(uid,wallet)
-        await self.send(uid,"✅ ĐÃ LƯU TÀI KHOẢN MÔ PHỎNG\n🏦 "+wallet_label(wallet)+"\n"+NOTICE)
+        await self.send(uid,"✅ ĐÃ LƯU TÀI KHOẢN\n🏦 "+wallet_label(wallet)+"\n"+NOTICE)
         await self.ask_withdraw_amount(uid)
 
     async def ask_withdraw_amount(self,uid):
         self.state[uid]="withdraw"
-        await self.send(uid,"💸 Nhập số VND muốn rút DEMO (tối thiểu 100.000).\n"+WITHDRAW_RULE+"\n"+NOTICE)
+        await self.send(uid,"💸 Nhập số VND muốn rút  (tối thiểu 100.000).\n"+WITHDRAW_RULE+"\n"+NOTICE)
 
     async def show_withdraw_confirmation(self,uid,amount):
         wallet=self.db.get_wallet(uid)
         rid=self.db.create_draft(uid,"withdraw",amount,wallet)
-        await self.send(uid,f"🔐 XÁC NHẬN RÚT DEMO #{rid}\n💎 Số điểm: {fmt(amount)} VND mô phỏng · Phí: 0 VND DEMO\n🏦 Tài khoản mẫu: {wallet_label(wallet)}\n\n{WITHDRAW_RULE}\nBấm xác nhận để kiểm tra điều kiện và gửi yêu cầu mô phỏng cho Admin.\n{NOTICE}",{"inline_keyboard":[
-            [{"text":"✅ XÁC NHẬN DEMO","callback_data":f"demo_withdraw_confirm:{rid}"}],
+        await self.send(uid,f"🔐 XÁC NHẬN RÚT  #{rid}\n💎 Số: {fmt(amount)} VND  · Phí: 0 VND \n🏦 Tài khoản : {wallet_label(wallet)}\n\n{WITHDRAW_RULE}\nBấm xác nhận để kiểm tra điều kiện và gửi yêu cầu cho Admin.\n{NOTICE}",{"inline_keyboard":[
+            [{"text":"✅ XÁC NHẬN ","callback_data":f"demo_withdraw_confirm:{rid}"}],
             [{"text":"❌ HỦY","callback_data":f"demo_withdraw_cancel:{rid}"}]]})
 
     async def notify_request(self, uid, rid, kind, amount, destination=""):
@@ -285,8 +285,8 @@ class TelegramBot:
             await self.send(uid, "Không có yêu cầu DEMO đang chờ.")
             return
         for r in rows[:30]:
-            await self.send(uid, f"Yêu cầu DEMO #{r['id']}\nID: {r['uid']}\n{fmt(r['amount'])} VND\n{r['created']}\n{NOTICE}",
-                            {"inline_keyboard": [[{"text":"✅ Duyệt DEMO","callback_data":f"approve:{r['id']}"},{"text":"❌ Từ chối","callback_data":f"reject:{r['id']}"}]]})
+            await self.send(uid, f"Yêu cầu  #{r['id']}\nID: {r['uid']}\n{fmt(r['amount'])} VND\n{r['created']}\n{NOTICE}",
+                            {"inline_keyboard": [[{"text":"✅ Duyệt ","callback_data":f"approve:{r['id']}"},{"text":"❌ Từ chối","callback_data":f"reject:{r['id']}"}]]})
         if len(rows) > 30:
             await self.send(uid, "Đang hiện 30 yêu cầu đầu. Bấm lại sau khi xử lý.")
 
@@ -297,7 +297,7 @@ class TelegramBot:
         if admin_uid!=self.admin or self.admin==0:
             raise Problem("Chỉ Admin được cấp quyền.")
         account=self.db.set_game_override(target,enabled,admin_uid)
-        status="Đã cấp quyền vượt giới hạn DEMO" if enabled else "Đã bỏ quyền vượt giới hạn DEMO"
+        status="Đã cấp quyền vượt giới hạn " if enabled else "Đã bỏ quyền vượt giới hạn DEMO"
         await self.send(admin_uid,f"✅ {status}.\nID: {target}\nTrạng thái game: {'KHÓA' if account['game_locked'] else 'MỞ'}")
         try:
             await self.send(target,f"🎮 {status}.\n{GAME_RULE}\n{NOTICE}")
@@ -308,7 +308,7 @@ class TelegramBot:
         if not any(r["id"]==rid for r in self.db.pending()):
             raise Problem("Yêu cầu không tồn tại hoặc đã xử lý.")
         self.state[uid]=("reject",rid)
-        await self.send(uid,f"❌ TỪ CHỐI YÊU CẦU DEMO #{rid}\nNhập lý do từ chối (1–300 ký tự). Lý do sẽ gửi cho người dùng.\nGõ /cancel để hủy thao tác.")
+        await self.send(uid,f"❌ TỪ CHỐI YÊU CẦU #{rid}\nNhập lý do từ chối (1–300 ký tự). Lý do sẽ gửi cho người dùng.\nGõ /cancel để hủy thao tác.")
 
     async def review(self, uid, rid, approved, reason=""):
         r = self.db.review(rid, approved, reason)
@@ -317,7 +317,7 @@ class TelegramBot:
         extra = f"\nLý do: {r['reason']}" if not approved else ""
         if not approved and r["kind"]=="withdraw" and r["held"]:
             extra+="\nĐiểm giữ đã hoàn lại."
-        await self.send(uid, f"✅ Yêu cầu {name} DEMO #{rid} {status}.{extra}")
+        await self.send(uid, f"✅ Yêu cầu {name}  #{rid} {status}.{extra}")
         try:
             await self.send(r["uid"], f"{'✅' if approved else '❌'} Yêu cầu {name} DEMO #{rid}: {status.upper()}\n💎 {fmt(r['amount'])} VND mô phỏng{extra}\nSố dư: {fmt(self.db.account(r['uid'])['balance'])} VND DEMO\n{NOTICE}")
         except TelegramError:
@@ -338,7 +338,7 @@ class TelegramBot:
                 elif cb.get("message",{}).get("chat",{}).get("type") == "private" and cb.get("message",{}).get("chat",{}).get("id") == uid:
                     if data == "demo_deposit_custom":
                         self.state[uid] = "deposit"
-                        await self.send(uid, "Nhập số VND mô phỏng (10.000–1.000.000).")
+                        await self.send(uid, "Nhập số VND  (10.000–1.000.000).")
                     elif data.startswith("demo_deposit:"):
                         self.state.pop(uid,None)
                         await self.show_deposit_qr(uid,int(data.split(":")[1]))
@@ -349,7 +349,7 @@ class TelegramBot:
                         await self.notify_request(uid,rid,"deposit",draft["amount"])
                     elif data.startswith("demo_cancel:"):
                         self.db.cancel_deposit(uid,int(data.split(":")[1]))
-                        await self.send(uid,"Đã hủy phiếu QR DEMO.")
+                        await self.send(uid,"Đã hủy phiếu QR.")
                     elif data.startswith("demo_back:"):
                         self.db.cancel_deposit(uid,int(data.split(":")[1]))
                         await self.choose_deposit(uid)
@@ -357,7 +357,7 @@ class TelegramBot:
                         await self.choose_withdraw_wallet(uid,update=True)
                     elif data=="demo_wallet_use":
                         if not self.db.get_wallet(uid):
-                            raise Problem("Chưa có ví DEMO.")
+                            raise Problem("Chưa có ví .")
                         await self.ask_withdraw_amount(uid)
                     elif data=="demo_wallet_cancel":
                         if isinstance(self.state.get(uid),tuple) and self.state[uid][0]=="wallet_setup":
@@ -374,7 +374,7 @@ class TelegramBot:
                     elif data.startswith("demo_withdraw_cancel:"):
                         self.db.cancel_request(uid,int(data.split(":")[1]),"withdraw")
                         self.state.pop(uid,None)
-                        await self.send(uid,"Đã hủy yêu cầu rút DEMO.")
+                        await self.send(uid,"Đã hủy yêu cầu rút .")
             except (ValueError, Problem) as e:
                 await self.send(uid, "⚠️ "+str(e) if isinstance(e, Problem) else "Mã yêu cầu không hợp lệ.")
             return
@@ -400,7 +400,7 @@ class TelegramBot:
                 if a["game_locked"]:
                     await self.send(uid, GAME_RULE+"\nGame đang khóa. Liên hệ "+SUPPORT+".")
                 elif self.url:
-                    await self.send(uid, "Mở MAX88 DEMO để chơi.", {"inline_keyboard": [[{"text": "🎮 Chơi Game", "web_app": {"url": self.url}}]]})
+                    await self.send(uid, "Mở MAX88 để chơi.", {"inline_keyboard": [[{"text": "🎮 Chơi Game", "web_app": {"url": self.url}}]]})
                 else:
                     await self.send(uid, "Mini App chưa có URL HTTPS. Admin cần cài MINI_APP_URL.")
             elif command == "/account" or text == "👤 Tài khoản":
@@ -419,18 +419,18 @@ class TelegramBot:
                 await self.send(uid, "\n".join(lines))
             elif text == "🎁 Nhập code":
                 self.state[uid] = "code"
-                await self.send(uid, "Nhập mã giftcode DEMO:")
+                await self.send(uid, "Nhập mã giftcode :")
             elif command == "/usecode" or (not text.startswith("/") and self.state.get(uid) == "code"):
                 self.state.pop(uid, None)
                 bal = self.db.redeem(uid, (args if command == "/usecode" else text).strip().upper())
                 await self.send(uid, f"🎁 Nhập mã thành công! Số dư DEMO: {fmt(bal)} VND.")
-            elif text in (DEPOSIT_BUTTON, "📥 Nạp DEMO", "💰 Nạp tiền") or command == "/nap":
+            elif text in (DEPOSIT_BUTTON, "📥 Nạp ", "💰 Nạp tiền") or command == "/nap":
                 await self.choose_deposit(uid)
-            elif text in (WITHDRAW_BUTTON, "📤 Rút DEMO", "💸 Rút tiền") or command == "/rut":
+            elif text in (WITHDRAW_BUTTON, "📤 Rút ", "💸 Rút tiền") or command == "/rut":
                 await self.choose_withdraw_wallet(uid)
             elif admin and (command == "/users" or text == "👥 /users"):
                 await self.users(uid)
-            elif admin and text in ("📥 Duyệt nạp DEMO", "📤 Duyệt rút DEMO"):
+            elif admin and text in ("📥 Duyệt nạp ", "📤 Duyệt rút "):
                 await self.review_list(uid, "deposit" if text.startswith("📥") else "withdraw")
             elif admin and (command == "/admin" or text == "👑 Bảng ADMIN"):
                 await self.admin_help(uid)
@@ -454,7 +454,7 @@ class TelegramBot:
                     raise Problem("Số điểm phải dương.")
                 delta = -amount if command == "/trutien" or (not text.startswith("/") and mode == "sub") else amount
                 bal = self.db.adjust(target, delta, note.strip() or "Admin điều chỉnh DEMO")
-                await self.send(uid, f"✅ Đã điều chỉnh DEMO ID {target}. Số dư: {fmt(bal)} VND.")
+                await self.send(uid, f"✅ Đã điều chỉnh ID {target}. Số dư: {fmt(bal)} VND.")
                 try:
                     await self.send(target, f"Admin đã {'cộng' if delta > 0 else 'trừ'} {fmt(abs(delta))} VND mô phỏng.\n{NOTICE}")
                 except TelegramError:
@@ -467,7 +467,7 @@ class TelegramBot:
                 sent = 0
                 for target in self.db.users_detailed():
                     try:
-                        await self.send(target["uid"], ("📢 MAX88 DEMO\n" + announcement)[:3500])
+                        await self.send(target["uid"], ("📢 MAX88 \n" + announcement)[:3500])
                         sent += 1
                     except TelegramError:
                         pass
@@ -476,12 +476,12 @@ class TelegramBot:
             elif admin and command == "/addcode":
                 code, amount, uses = args.split()
                 self.db.add_code(code.upper(), int(amount), int(uses))
-                await self.send(uid, "✅ Đã tạo mã DEMO.")
+                await self.send(uid, "✅ Đã tạo mã .")
             elif admin and command == "/delcode":
                 self.db.del_code(args.strip().upper())
                 await self.send(uid, "Đã vô hiệu hóa mã.")
             elif admin and command == "/listcode":
-                lines = ["🎁 DANH SÁCH CODE DEMO"] + [f"{r['code']} | {fmt(r['amount'])} VND | {r['remaining']} lượt | {'Bật' if r['active'] else 'Tắt'}" for r in self.db.list_codes()]
+                lines = ["🎁 DANH SÁCH CODE "] + [f"{r['code']} | {fmt(r['amount'])} VND | {r['remaining']} lượt | {'Bật' if r['active'] else 'Tắt'}" for r in self.db.list_codes()]
                 for part in chunks(lines):
                     await self.send(uid, part)
             elif command == "/cancel":
