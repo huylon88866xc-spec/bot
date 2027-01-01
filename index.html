@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#9a150d">
+<title>MAX88 • Vàng Tết DEMO</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="https://telegram.org/js/telegram-web-app.js" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<div class="app">
+  <header class="hero visual-banner">
+    <h1 class="sr-only">MAX88 — Vàng Tết</h1>
+    <img src="/static/max88_banner.png" alt="MAX88 DEMO, hoa mai vàng, đèn lồng đỏ và ba trò chơi ngày Tết" width="2172" height="724" fetchpriority="high">
+  </header>
+  <div class="demo-notice"><strong>CHẾ ĐỘ DEMO · TỶ LỆ THẮNG 95%</strong><span>VND mô phỏng · Không quy đổi thành tiền thật</span></div>
+  <section class="wallet" aria-label="Tài khoản và số dư">
+    <div><small id="accountName">Đang tải tài khoản</small><div id="accountId">ID: —</div></div>
+    <div class="balance"><small>💎 Số dư DEMO</small><strong><span id="balance">—</span> <em>VND</em></strong></div>
+  </section>
+  <div id="connection" class="connection" role="status"></div>
+  <main id="main">
+    <section id="lobby" class="screen">
+      <h2 class="section-heading">✦ SẢNH TRÒ CHƠI ✦</h2>
+      <button class="game-card" data-game="taixiu" aria-label="Chơi Tài Xỉu">
+        <div class="art dice-art" aria-hidden="true">
+          <div class="halo"></div><div class="plinth"></div>
+          <span class="die d1">⚄</span><span class="die d2">⚂</span><span class="die d3">⚅</span>
+        </div>
+        <div class="game-label"><h3>TÀI XỈU</h3><span class="subtitle">Ba viên xúc xắc</span><span class="play-chip">▶ CHƠI NGAY</span></div>
+      </button>
+      <button class="game-card" data-game="xocdia" aria-label="Chơi Xóc Đĩa">
+        <div class="art bowl-art" aria-hidden="true">
+          <div class="halo"></div><div class="mini-plate"><i></i><i></i><i></i><i></i></div>
+          <div class="mini-bowl"><span>❋</span></div>
+        </div>
+        <div class="game-label"><h3>XÓC ĐĨA</h3><span class="subtitle">Bốn quân đỏ trắng</span><span class="play-chip">▶ CHƠI NGAY</span></div>
+      </button>
+      <button class="game-card" data-game="baucua" aria-label="Chơi Bầu Cua">
+        <div class="art animals-art" aria-hidden="true">
+          <div class="halo"></div><div class="plinth"></div><span class="die b1">🦀</span><span class="die b2">🍐</span><span class="die b3">🐟</span>
+        </div>
+        <div class="game-label"><h3>BẦU CUA</h3><span class="subtitle">Sáu linh vật</span><span class="play-chip">▶ CHƠI NGAY</span></div>
+      </button>
+    </section>
+    <section id="game" class="screen" hidden>
+      <div class="game-heading"><button class="back" id="back" aria-label="Về sảnh">‹</button><h2 id="gameTitle"></h2><span class="pill">DEMO</span></div>
+      <div class="game-stage" id="stage" aria-label="Kết quả trò chơi">
+        <div class="stage-pattern"></div><div id="gameVisual" class="game-visual"></div>
+        <p class="stage-caption" id="stageCaption" aria-live="polite">Chọn cửa để bắt đầu</p>
+      </div>
+      <section class="panel">
+        <h3>Chọn cửa</h3>
+        <div id="choices" class="choices"></div>
+        <h3>Mức cược VND mô phỏng</h3>
+        <div id="stakes" class="stakes"></div>
+        <label class="custom-stake">Mức khác <input id="amount" type="number" min="10000" max="1000000" step="1000" inputmode="numeric" value="10000"></label>
+        <button class="gold-button" id="playButton">CHƠI DEMO</button>
+        <div id="result" class="result" role="status" aria-live="polite"></div>
+        <p id="rules" class="rules"></p>
+      </section>
+      <section class="panel recent">
+        <h3>Kết quả gần đây</h3><div id="recent"></div>
+      </section>
+    </section>
+    <section id="account" class="screen" hidden>
+      <h2 class="section-heading">👤 TÀI KHOẢN</h2>
+      <div class="panel account-panel">
+        <span class="profile-icon">👤</span>
+        <h3 id="profileName">Người chơi</h3>
+        <p id="profileId">ID: —</p>
+        <small>Số dư DEMO</small>
+        <div class="big-balance"><span id="profileBalance">—</span> VND</div>
+        <p>🎁 Code đã dùng: <span id="profileCodes">—</span></p>
+        <button id="refresh" class="gold-button">Làm mới số dư</button>
+        <p class="rules">Mọi số dư, thưởng và kết quả là dữ liệu mô phỏng, không có giá trị thanh toán.</p>
+      </div>
+      <div class="panel"><h3>Lịch sử trò chơi</h3><div id="accountHistory"></div></div>
+    </section>
+    <section id="support" class="screen" hidden>
+      <h2 class="section-heading">☎ HỖ TRỢ</h2>
+      <div class="panel account-panel"><span class="profile-icon">🎧</span><h3>Hỗ trợ MAX88</h3><p>@hotromax88</p><a class="gold-button" id="supportLink" href="https://t.me/hotromax88" target="_blank" rel="noopener noreferrer">Mở Telegram</a><p class="rules">Không cung cấp thông tin ngân hàng hoặc chuyển tiền cho bản DEMO.</p></div>
+    </section>
+  </main>
+  <footer class="footer-note">🌼 Chúc mừng năm mới 🌼</footer>
+  <nav class="bottom-nav" aria-label="Điều hướng">
+    <button class="nav-button active" data-screen="lobby"><span>⌂</span>Trang chủ</button>
+    <button class="nav-button" data-screen="lobby"><span>🎮</span>Trò chơi</button>
+    <button class="nav-button" data-screen="account"><span>♟</span>Tài khoản</button>
+    <button class="nav-button" data-screen="support"><span>☎</span>Hỗ trợ</button>
+  </nav>
+</div>
+</body>
+</html>

@@ -1,0 +1,118 @@
+MAX88 VÀNG TẾ – BOT + MINI APP CHẠY CHUNG
+=========================================
+Đây là bản DEMO sử dụng VND mô phỏng, không thanh toán, không chuyển
+khoản, không thu thông tin ngân hàng và không đổi ra tiền thật.
+Tỷ lệ thắng DEMO 95% được điều chỉnh có chủ đích và hiển thị công khai.
+
+Chỉ cần 1 repository GitHub, 1 service Railway, 1 domain HTTPS.
+Không cần repo WEB, service WEB hoặc BOT_API_URL riêng nữa.
+
+BƯỚC 1. GITHUB
+--------------
+Giải nén ZIP. Tạo repo mới MAX88-DEMO, tải nội dung đã giải nén vào
+gốc repo. main.py và requirements.txt phải cùng cấp với static/.
+Giữ nguyên thư mục static/ (HTML, CSS, JS và banner).
+Thư mục tests/ là kiểm thử; không bắt buộc tải lên GitHub.
+Không ghi BOT_TOKEN hoặc dữ liệu của bot cũ vào repo.
+
+BƯỚC 2. TELEGRAM
+----------------
+Vào @BotFather > /newbot, tạo bot mới có tên MAX88 DEMO và username
+kết thúc bằng bot. Lưu BOT_TOKEN của bot mới, không chia sẻ.
+Chuẩn bị ADMIN_ID: ID Telegram dạng số của tài khoản quản trị.
+
+BƯỚC 3. RAILWAY
+---------------
+Tạo Project mới, kết nối repo MAX88-DEMO. Chỉ cần MỘT service.
+Service > Variables:
+ BOT_TOKEN = token của bot mới
+ ADMIN_ID = ID Telegram dạng số của bạn
+ PORT = 8080
+ DB_PATH = /data/max88.sqlite3
+
+Gắn Volume vào service, Mount Path: /data.
+Volume giữ SQLite qua các lần redeploy. Không dùng chung bot cũ.
+Nếu chỉ chạy thử chưa có Volume: DB_PATH=data/max88.sqlite3
+(dữ liệu có thể mất khi redeploy). Luôn chạy 1 replica.
+
+Start Command: python main.py
+Healthcheck Path: /health
+(railway.toml đã chứa hai cấu hình trên.)
+
+BƯỚC 4. TẠO LINK MỞ MINI APP
+----------------------------
+Sau khi deploy, vào Settings > Networking > Generate Domain.
+Ví dụ giả định: https://max88-demo.up.railway.app (không phải link thật).
+Dùng chính domain HTTPS Railway cấp cho service của bạn.
+
+Bot tự đọc RAILWAY_PUBLIC_DOMAIN nếu Railway cung cấp ở runtime.
+Cách chắc chắn: thêm MINI_APP_URL = domain HTTPS thật vào Variables;
+deploy/restart service. Không tạo service khác.
+Gửi /start trong bot mới để có nút 🎲 Chơi Game.
+
+Nếu Railway báo Limited Access, không phải lỗi mã nguồn: tài khoản
+cần quyền triển khai. ZIP chưa được triển khai lên Railway.
+Tài liệu: https://docs.railway.com/networking/domains/working-with-domains
+
+CÁCH MỞ APP
+------------
+- Bấm 🎲 Chơi Game trong bàn phím Telegram để mở app ngay.
+- Nút menu cạnh ô chat cũng được bot tự cấu hình khi có URL HTTPS.
+  Nếu cần, dùng BotFather /setmenubutton và domain HTTPS đó.
+- Link riêng của bàn phím có mã truy cập launch hết hạn sau 24 giờ.
+  Không chia sẻ link có launch=; gửi /start để nhận nút mới nếu hết hạn.
+- Truy cập domain bằng trình duyệt thường (không có mã riêng) chỉ xem
+  preview với điểm cục bộ, không đổi số dư Telegram.
+- Xác thực và cập nhật số dư được thực hiện trên server.
+Tham khảo: https://core.telegram.org/bots/webapps
+
+ADMIN VÀ TÀI KHOẢN
+------------------
+ /users                   Xem ID, số dư và từng lần nạp/cộng DEMO,
+                          kèm ngày giờ, tổng số lần và tổng đã cộng.
+ /admin                   Menu admin.
+ /addpoints ID DIEM       Cộng DEMO.
+ /trutien ID DIEM | LY_DO Trừ DEMO.
+ /congnap ID DIEM         Cộng DEMO thủ công.
+ /addcode CODE DIEM LUOT  Tạo giftcode DEMO.
+ /delcode CODE            Vô hiệu hóa mã.
+ /listcode                Danh sách mã.
+ /thongbao NOI_DUNG       Gửi thông báo.
+ /duyet ID_YEU_CAU        Duyệt yêu cầu cộng/trừ DEMO.
+ /tuchoi ID_YEU_CAU       Từ chối yêu cầu DEMO.
+Admin cũng có nút tương ứng trên Telegram.
+Nút nạp/rút chỉ xin cộng/trừ điểm mô phỏng; không có thanh toán.
+Thưởng tân thủ 50.000 VND mô phỏng một lần.
+Hỗ trợ: @hotromax88. Không giới thiệu bạn bè hoặc game V1.
+
+LUẬT DEMO
+---------
+Tài Xỉu: 3 viên, Tài 11–17, Xỉu 4–10, bộ ba giống nhau không thắng.
+Xóc Đĩa: 0/2/4 đỏ là Chẵn; 1/3 đỏ là Lẻ.
+Bầu Cua: chọn một linh vật, thắng nếu xuất hiện ít nhất một lần.
+Xác suất thắng mô phỏng mỗi lượt 95%, không phải trò công bằng.
+Mức cược 10.000–1.000.000 VND mô phỏng. Tài Xỉu/Xóc Đĩa thắng
+lãi 95% mức cược; Bầu Cua lãi bằng số lần xuất hiện nhân mức cược.
+Điểm DEMO không thể đổi ra tiền thật.
+
+KIỂM THỬ LOCAL (máy tính)
+------------------------
+Tại thư mục đã giải nén:
+ pip install -r requirements.txt
+ python -m unittest discover -s tests -v
+ python tests/test_single_service.py
+ python main.py
+Mở http://localhost:8080 để xem thử.
+Không nhập token thật nếu chỉ xem giao diện.
+Nếu muốn vừa thử bot thật vừa xem app, cần token mới và URL HTTPS.
+
+ĐÃ KIỂM THỬ
+------------
+11 kiểm thử tự động (bao gồm chạy đồng thời vòng polling giả lập và
+web trong một ứng dụng, xác thực, chống trùng, tài khoản, 95%).
+Kiểm thử tích hợp thật qua một cổng với token giả, 3 trò chơi và
+số dư SQLite chung: PASS. Cú pháp Python và JS: PASS.
+Chưa kiểm thử token Telegram thật, deploy Railway thật hoặc render
+giao diện trên điện thoại thực. Môi trường kiểm thử dùng thư viện
+FastAPI/Uvicorn cài sẵn, chưa cài lại đúng phiên bản pin.
+Bản này không nhập dữ liệu bot cũ; giữ nguyên bản ZIP hai service.
