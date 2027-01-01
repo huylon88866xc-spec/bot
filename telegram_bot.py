@@ -12,16 +12,16 @@ import httpx
 from store import Problem, fmt, DEMO_WALLETS, GAME_BALANCE_LIMIT, DEMO_WITHDRAW_DEPOSIT_MIN, wallet_label, wallet_parts
 
 LOG = logging.getLogger("max88.bot")
-NOTICE = "DEMO • VND mô phỏng • Không nạp/rút tiền thật, không quy đổi."
+NOTICE = "MAX88• VND •  Nạp/rút tiền tự động, giao dịch 24/7."
 SUPPORT = "@hotromax88"
-WELCOME = "🌸 MAX88 — VÀNG TẾ 🧧"
-GAME_RULE = f"🔒 Game DEMO khóa khi số dư trên {fmt(GAME_BALANCE_LIMIT)} VND mô phỏng, trừ khi Admin cấp quyền."
-WITHDRAW_RULE = f"💡 Thử rút điểm DEMO cần tổng nạp mô phỏng được duyệt {fmt(DEMO_WITHDRAW_DEPOSIT_MIN)} VND trở lên. Yêu cầu điểm DEMO miễn phí, không chuyển tiền thật."
-UNLOCK_BUTTON = "🔓 Mở khóa game DEMO"
+WELCOME = "🌸 MAX88 — VÀNG TẾT🧧"
+GAME_RULE = f"🔒 Game khóa khi số dư trên {fmt(GAME_BALANCE_LIMIT)} VND ."
+WITHDRAW_RULE = f"💡 Rút Tiền cần tổng nạp 20000 {fmt(DEMO_WITHDRAW_DEPOSIT_MIN)} VND ."
+UNLOCK_BUTTON = "🔓 Mở khóa game "
 RESET_LOCK_BUTTON = "🔒 Bỏ quyền mở khóa"
 
-DEPOSIT_BUTTON = "💰 Nạp tiền DEMO"
-WITHDRAW_BUTTON = "💸 Rút tiền DEMO"
+DEPOSIT_BUTTON = "💰 Nạp tiền "
+WITHDRAW_BUTTON = "💸 Rút tiền "
 CHANNEL_BUTTON = "📣 KÊNH THÔNG BÁO"
 
 
@@ -44,16 +44,16 @@ def demo_qr_png(rid, amount):
     title = ImageFont.load_default(size=27)
     subtitle = ImageFont.load_default(size=21)
     draw.rectangle((0, 0, width, 86), fill="#8f140c")
-    draw.text((width//2, 28), "MAX88 DEMO", font=title, fill="#ffdc73", anchor="mm")
-    draw.text((width//2, 62), "KHONG CHUYEN TIEN", font=subtitle, fill="white", anchor="mm")
+    draw.text((width//2, 28), "MAX88 ", font=title, fill="#ffdc73", anchor="mm")
+    draw.text((width//2, 62), "TÂN THỦ TẶNG 50000 VND", font=subtitle, fill="white", anchor="mm")
     x0, y0 = (width-qr_size)//2, 91
     for y, row in enumerate(modules):
         for x, bit in enumerate(row):
             if bit:
                 px, py = x0+(x+quiet)*unit, y0+(y+quiet)*unit
                 draw.rectangle((px,py,px+unit-1,py+unit-1), fill="black")
-    draw.text((width//2, qr_size+111), f"{fmt(amount)} VND DEMO | #{rid}", font=subtitle, fill="#681006", anchor="mm")
-    draw.text((width//2, qr_size+143), "MO PHONG - NO PAYMENT", font=subtitle, fill="#681006", anchor="mm")
+    draw.text((width//2, qr_size+111), f"{fmt(amount)} VND | #{rid}", font=subtitle, fill="#681006", anchor="mm")
+    draw.text((width//2, qr_size+143), "NAP- NO PAYMENT", font=subtitle, fill="#681006", anchor="mm")
     output = io.BytesIO()
     img.save(output, format="PNG")
     return output.getvalue()
@@ -123,7 +123,7 @@ class TelegramBot:
             play["web_app"] = {"url": urlunparse(parsed._replace(query=urlencode(query), fragment=""))}
         rows = [[play, DEPOSIT_BUTTON], [WITHDRAW_BUTTON, "👤 Tài khoản"], ["🎁 Nhập code", "💬 Hỗ trợ"], [CHANNEL_BUTTON], ["📜 Lịch sử", "🏠 Menu"]]
         if uid == self.admin:
-            rows += [["👥 /users", "📥 Duyệt nạp DEMO"], ["📤 Duyệt rút DEMO", "➕ Cộng điểm"], ["➖ Trừ điểm", "📢 Thông báo"], [UNLOCK_BUTTON, RESET_LOCK_BUTTON], ["👑 Bảng ADMIN"]]
+            rows += [["👥 /users", "📥 Duyệt nạp "], ["📤 Duyệt rút ", "➕ Cộng điểm"], ["➖ Trừ điểm", "📢 Thông báo"], [UNLOCK_BUTTON, RESET_LOCK_BUTTON], ["👑 Bảng ADMIN"]]
         return {"keyboard": [[x if isinstance(x, dict) else {"text": x} for x in row] for row in rows],
                 "resize_keyboard": True, "is_persistent": True}
 
@@ -144,35 +144,35 @@ class TelegramBot:
         buttons = [{"text":fmt(a)+" VND", "callback_data":f"demo_deposit:{a}"} for a in amounts]
         kb = {"inline_keyboard":[buttons[i:i+2] for i in range(0,len(buttons),2)] +
               [[{"text":"✏️ Nhập số tiền khác","callback_data":"demo_deposit_custom"}]]}
-        await self.send(uid, "💰 NẠP TIỀN DEMO\nChọn số VND mô phỏng để nhận phiếu QR thử nghiệm miễn phí.\n" + NOTICE, kb)
+        await self.send(uid, "💰 NẠP TIỀN \nChọn Số Tiền Nạp, Nạp Tiền.\n" + NOTICE, kb)
 
     async def show_deposit_qr(self, uid, amount):
         rid = self.db.create_deposit_draft(uid, amount)
-        kb = {"inline_keyboard":[[{"text":"✅ Xác nhận đã mô phỏng","callback_data":f"demo_confirm:{rid}"}],
+        kb = {"inline_keyboard":[[{"text":"✅ Xác nhận đã thanh toán","callback_data":f"demo_confirm:{rid}"}],
                                  [{"text":"⬅ Chọn mệnh giá","callback_data":f"demo_back:{rid}"}],
                                  [{"text":"❌ Hủy phiếu","callback_data":f"demo_cancel:{rid}"}]]}
         caption = f"🧾 PHIẾU QR NẠP DEMO #{rid}\n💎 Số điểm mô phỏng: {fmt(amount)} VND\nQR chỉ chứa thông tin phiếu thử nghiệm. Không phải VietQR, không chuyển khoản.\nBấm xác nhận mô phỏng để gửi Admin duyệt."
         try:
             await self.send_photo(uid, "max88_demo_qr.png", demo_qr_png(rid,amount),caption,kb)
         except TelegramError:
-            await self.send(uid, caption+"\n⚠️ Ảnh QR chưa gửi được; có thể xác nhận phiếu DEMO tại đây.", kb)
+            await self.send(uid, caption+"\n⚠️ Ảnh QR chưa gửi được; có thể xác nhận ở tại đây.", kb)
 
     async def choose_withdraw_wallet(self, uid, update=False):
         self.state.pop(uid, None)
         wallet = self.db.get_wallet(uid)
         if wallet and wallet_parts(wallet) and not update:
-            await self.send(uid, f"🏦 TÀI KHOẢN MÔ PHỎNG ĐÃ LƯU\n{wallet_label(wallet)}\n\n{WITHDRAW_RULE}\n{NOTICE}", {"inline_keyboard":[
+            await self.send(uid, f"🏦 TÀI KHOẢN ĐÃ LƯU\n{wallet_label(wallet)}\n\n{WITHDRAW_RULE}\n{NOTICE}", {"inline_keyboard":[
                 [{"text":"✅ Dùng tài khoản mẫu này","callback_data":"demo_wallet_use"}],
-                [{"text":"✏️ Cập nhật tài khoản DEMO","callback_data":"demo_wallet_update"}]]})
+                [{"text":"✏️ Cập nhật tài khoản ","callback_data":"demo_wallet_update"}]]})
         else:
             self.state[uid]=("wallet_setup",)
-            await self.send(uid,"🏦 LIÊN KẾT NGÂN HÀNG DEMO\n1️⃣ Nhập mã tài khoản thử:\nGõ nội dung thử bất kỳ để sang bước tiếp theo. Bot tự tạo mã ví mẫu và không lưu nội dung đã gõ. Không nhập dữ liệu thật.\n"+WITHDRAW_RULE)
+            await self.send(uid,"🏦 LIÊN KẾT NGÂN HÀNG \n1️⃣ Nhập số tài khoản :\nGhi Số Tài khoản ở Duới Tin Nhắn Này.\n"+WITHDRAW_RULE)
 
     async def choose_demo_account(self,uid,key):
         if self.state.get(uid)!=("wallet_setup",) or key not in DEMO_WALLETS:
-            raise Problem("Bước không còn hợp lệ. Bấm Rút tiền DEMO để bắt đầu lại.")
+            raise Problem("Bước không còn hợp lệ. Bấm Rút tiền để bắt đầu lại.")
         self.state[uid]=("wallet_setup",key)
-        await self.send(uid,"2️⃣ Nhập tên ngân hàng mô phỏng:\nGõ nội dung thử bất kỳ. Bot tự chọn ngân hàng mẫu, không lưu nội dung đã gõ.")
+        await self.send(uid,"2️⃣ Nhập tên ngân hàng :\nGõ nội dung thử bất kỳ. Bot tự chọn ngân hàng mẫu, không lưu nội dung đã gõ.")
 
     async def choose_demo_bank(self,uid,account_key,bank_key):
         if self.state.get(uid)!=("wallet_setup",account_key) or account_key not in DEMO_WALLETS or bank_key not in DEMO_WALLETS:
